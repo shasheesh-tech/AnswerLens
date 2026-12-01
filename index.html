@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AnswerLens — Transparency Layer for AI Answers</title>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/modules/answer-input/answer-input.css" />
+    <link rel="stylesheet" href="/src/modules/claim-breakdown/claim-breakdown.css" />
+    <link rel="stylesheet" href="/src/modules/source-context/source-context.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="app-header__inner">
+          <div class="app-brand">
+            <h1 class="app-brand__title">AnswerLens</h1>
+            <span class="app-brand__tag">Prototype</span>
+          </div>
+          <p class="app-brand__subtitle">
+            Inspect how visible sources relate to an AI-generated answer—without single trust scores or hidden-source guesswork.
+          </p>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <div id="answer-input-root"></div>
+        <div id="claim-breakdown-root" hidden></div>
+        <div id="source-context-root" hidden></div>
+        <div id="submission-handoff-root" hidden></div>
+      </main>
+
+      <footer class="app-footer">
+        AnswerLens reviews only the answer text and visible links you supply.
+      </footer>
+    </div>
+
+    <script type="module" src="/src/app/main.mjs"></script>
+  </body>
+</html>

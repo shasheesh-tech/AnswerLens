@@ -1,0 +1,247 @@
+.answer-input-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.answer-input__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.answer-input__heading-group {
+  flex: 1 1 18rem;
+}
+
+.answer-input__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.answer-input__lead {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.answer-input__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.answer-input__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field-label {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.field-meta {
+  font-size: var(--text-xs);
+  color: var(--color-ink-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-meta--limit {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.field-textarea,
+.field-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--text-base);
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.field-textarea {
+  min-height: 11rem;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.field-textarea::placeholder,
+.field-input::placeholder {
+  color: var(--color-ink-subtle);
+}
+
+.field-textarea[aria-invalid='true'],
+.field-input[aria-invalid='true'] {
+  border-color: var(--color-error);
+  background-color: var(--color-error-surface);
+}
+
+.field-error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-error);
+}
+
+/* Source URL list */
+.source-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.source-fieldset__legend {
+  padding: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.source-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.source-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.source-row__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.source-row__index {
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-ink-subtle);
+  min-width: 1.4rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.source-row__input-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.source-row__remove {
+  flex: 0 0 auto;
+  padding: 0.65rem 0.85rem;
+}
+
+.source-row .field-error {
+  padding-left: calc(1.4rem + var(--space-2));
+}
+
+.source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Form status and primary submit area */
+.answer-input__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.answer-input__submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.answer-input__status {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.answer-input__status--ready {
+  color: var(--color-ready);
+  font-weight: 500;
+}
+
+.answer-input__status--error {
+  color: var(--color-error);
+}
+
+@media (max-width: 600px) {
+  .source-row__controls {
+    flex-wrap: wrap;
+  }
+
+  .source-row__index {
+    display: none;
+  }
+
+  .source-row__input-wrap {
+    flex: 1 1 100%;
+  }
+
+  .source-row__remove {
+    width: 100%;
+  }
+
+  .source-row .field-error {
+    padding-left: 0;
+  }
+
+  .answer-input__submit-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .answer-input__submit-row .btn--primary {
+    width: 100%;
+  }
+}
