@@ -1,4 +1,4 @@
-import { CLAIM_TYPES } from '../claim-breakdown/claim-extractor.mjs';
+import { CLAIM_TYPE_LABELS } from '../../shared/labels.mjs';
 import {
   RETRIEVAL_STATUS_LABELS,
   applyMetadataResult,
@@ -7,10 +7,6 @@ import {
   evaluateSourceContextState,
   requestSourceMetadata,
 } from './source-context-model.mjs';
-
-const CLAIM_TYPE_LABELS = Object.fromEntries(
-  CLAIM_TYPES.map((item) => [item.value, item.label])
-);
 
 /**
  * Mounts Module 3 (Source Context) into the provided DOM container.
@@ -21,7 +17,7 @@ const CLAIM_TYPE_LABELS = Object.fromEntries(
  * @param {() => void} [options.onEdit] Callback invoked when active sources change after continuing.
  * @returns {{ setClaimBreakdown: (claimBreakdown: object | null) => void, focusHeading: () => void, destroy: () => void }}
  */
-export function mountSourceContext(container, { onContinue, onEdit } = {}) {
+export function mountSourceContext(container, { onContinue, onEdit, onStateChange } = {}) {
   if (!container) {
     throw new Error('mountSourceContext requires a valid DOM container.');
   }
@@ -34,6 +30,7 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
     <section class="card source-context-card" aria-labelledby="source-context-title">
       <div class="source-context__header">
         <div class="source-context__heading-group">
+          <span class="step-badge">Step 3 of 5</span>
           <h2 id="source-context-title" class="source-context__title" tabindex="-1">
             Source cards and context
           </h2>
@@ -43,8 +40,8 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
 
       <div class="notice notice--info" role="note">
         <strong>What this step shows:</strong> Source context helps you inspect what each
-        submitted link appears to be (domain, title, date, and estimated source type). It does
-        not by itself prove that a source is accurate, independent, or trustworthy.
+        submitted link appears to be. Estimated source types are heuristic cues from the URL
+        or page headers—they do not establish accuracy, independence, or credibility.
       </div>
 
       <details class="source-context__claims-details">
@@ -70,7 +67,7 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
         <div class="source-context__submit-row">
           <p class="source-context__status" data-role="source-context-status" aria-live="polite"></p>
           <button type="button" class="btn btn--primary" data-action="continue" disabled>
-            Continue to evidence checks
+            Continue to evidence checks →
           </button>
         </div>
       </div>
@@ -101,30 +98,49 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
     return 'status-badge';
   }
 
-  function createMetaItem(termText, valueText, { muted = false, noteText = '' } = {}) {
-    const item = document.createElement('div');
-    item.className = 'source-card__meta-item';
+  function createContextField(labelText, valueText, { muted = false, subtext = '' } = {}) {
+    const field = document.createElement('div');
+    field.className = 'source-card__context-item';
 
     const dt = document.createElement('dt');
-    dt.className = 'source-card__meta-term';
-    dt.textContent = termText;
+    dt.className = 'source-card__context-label';
+    dt.textContent = labelText;
 
     const dd = document.createElement('dd');
     dd.className = muted
-      ? 'source-card__meta-val source-card__meta-val--muted'
-      : 'source-card__meta-val';
+      ? 'source-card__context-value source-card__context-value--muted'
+      : 'source-card__context-value';
     dd.textContent = valueText;
 
-    item.append(dt, dd);
+    field.append(dt, dd);
 
-    if (noteText) {
-      const note = document.createElement('span');
-      note.className = 'source-card__meta-note';
-      note.textContent = noteText;
-      item.append(note);
+    if (subtext) {
+      const sub = document.createElement('span');
+      sub.className = 'source-card__context-subtext';
+      sub.textContent = subtext;
+      field.append(sub);
     }
 
-    return item;
+    return field;
+  }
+
+  function buildContextNote(item) {
+    if (item.retrievalStatus === 'loading') {
+      return '';
+    }
+
+    const parts = [];
+    if (item.sourceType?.category && item.sourceType.category !== 'unclassified') {
+      parts.push(`${item.sourceType.basis} Not a credibility rating.`);
+    } else if (item.retrievalStatus !== 'unavailable') {
+      parts.push('Source type could not be estimated from the URL or headers.');
+    }
+
+    if (item.retrievalStatus === 'partially_available' && item.retrievalNote) {
+      parts.push(item.retrievalNote);
+    }
+
+    return parts.join(' ');
   }
 
   async function fetchMetadataForItem(item, runToken) {
@@ -166,15 +182,32 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
     const li = document.createElement('li');
     li.className = 'source-card';
 
-    const top = document.createElement('div');
-    top.className = 'source-card__top';
+    // 1. Header: source number, page title, and retrieval-status badge
+    const header = document.createElement('div');
+    header.className = 'source-card__header';
 
     const titleGroup = document.createElement('div');
     titleGroup.className = 'source-card__title-group';
 
-    const indexLabel = document.createElement('span');
-    indexLabel.className = 'source-card__index';
-    indexLabel.textContent = `Source ${index + 1}`;
+    const eyebrowRow = document.createElement('div');
+    eyebrowRow.className = 'source-card__eyebrow-row';
+
+    const indexChip = document.createElement('span');
+    indexChip.className = 'source-card__index';
+    indexChip.textContent = `Source ${index + 1}`;
+
+    const statusBadge = document.createElement('span');
+    statusBadge.className = getBadgeClass(
+      item.isDemoFixture && item.retrievalStatus !== 'unavailable'
+        ? 'partially_available'
+        : item.retrievalStatus
+    );
+    statusBadge.textContent =
+      item.isDemoFixture && item.retrievalStatus !== 'unavailable'
+        ? 'Demo data (not live)'
+        : RETRIEVAL_STATUS_LABELS[item.retrievalStatus] || 'Unavailable';
+
+    eyebrowRow.append(indexChip, statusBadge);
 
     const cardTitle = document.createElement('h3');
     if (item.title) {
@@ -185,82 +218,102 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
       cardTitle.textContent =
         item.retrievalStatus === 'loading'
           ? 'Checking page title…'
-          : 'Page title: Unavailable';
+          : 'Page title unavailable';
     }
 
-    titleGroup.append(indexLabel, cardTitle);
+    titleGroup.append(eyebrowRow, cardTitle);
+    header.append(titleGroup);
 
-    const badges = document.createElement('div');
-    badges.className = 'source-card__badges';
+    // 2. Quick context row: domain/publisher, publication date, source type (3-col grid)
+    const contextRow = document.createElement('dl');
+    contextRow.className = 'source-card__context-grid';
 
-    const statusBadge = document.createElement('span');
-    statusBadge.className = getBadgeClass(item.retrievalStatus);
-    statusBadge.textContent =
-      RETRIEVAL_STATUS_LABELS[item.retrievalStatus] || 'Unavailable';
+    const hasPublisher = Boolean(item.publisher);
+    const hasDistinctPublisher =
+      hasPublisher &&
+      item.publisher.toLowerCase() !== (item.hostname || '').toLowerCase();
 
-    badges.append(statusBadge);
-    top.append(titleGroup, badges);
+    const domainPublisherPrimary = hasDistinctPublisher
+      ? item.publisher
+      : item.hostname || 'Unavailable';
+    const domainPublisherSub = hasDistinctPublisher
+      ? item.hostname || ''
+      : hasPublisher || item.retrievalStatus === 'loading'
+        ? ''
+        : 'Publisher unavailable';
 
-    const metaGrid = document.createElement('dl');
-    metaGrid.className = 'source-card__meta-grid';
+    const dateValue =
+      item.publishedAt ||
+      (item.retrievalStatus === 'loading' ? 'Checking…' : 'Unavailable');
 
-    metaGrid.append(
-      createMetaItem('Domain (from link)', item.hostname || 'Unavailable', {
-        muted: !item.hostname,
+    contextRow.append(
+      createContextField('Domain / publisher', domainPublisherPrimary, {
+        muted: !hasDistinctPublisher && !item.hostname,
+        subtext: domainPublisherSub,
       }),
-      createMetaItem(
-        'Publisher (retrieved)',
-        item.publisher || (item.retrievalStatus === 'loading' ? 'Checking…' : 'Unavailable'),
-        { muted: !item.publisher }
-      ),
-      createMetaItem(
-        'Publication / update date',
-        item.publishedAt || (item.retrievalStatus === 'loading' ? 'Checking…' : 'Unavailable'),
-        { muted: !item.publishedAt }
-      ),
-      createMetaItem(
-        'Source type (heuristic estimate)',
-        item.sourceType.label,
-        {
-          noteText: `${item.sourceType.basis} Not a credibility rating.`,
-        }
-      )
+      createContextField('Publication date', dateValue, {
+        muted: !item.publishedAt,
+      }),
+      createContextField('Source type (estimate)', item.sourceType.label, {
+        muted: item.sourceType.category === 'unclassified',
+      })
     );
 
-    const description = document.createElement('p');
-    if (item.description) {
-      description.className = 'source-card__description';
-      description.textContent = item.description;
-    } else {
-      description.className = 'source-card__description source-card__description--unavailable';
-      description.textContent =
-        item.retrievalStatus === 'loading'
-          ? 'Description: Checking page metadata…'
-          : 'Description: Not retrieved.';
+    li.append(header, contextRow);
+
+    // 3. Availability or estimate note (only shown where helpful)
+    const noteText = buildContextNote(item);
+    if (noteText) {
+      const contextNote = document.createElement('p');
+      contextNote.className = 'source-card__note';
+      contextNote.textContent = noteText;
+      li.append(contextNote);
     }
 
-    const retrievalNote = document.createElement('p');
-    retrievalNote.className = 'source-card__retrieval-note';
-    retrievalNote.textContent = item.retrievalNote;
+    // 4. Description and retrieval message (clearly separated)
+    if (item.description) {
+      const description = document.createElement('p');
+      description.className = 'source-card__description';
+      description.textContent = item.description;
+      li.append(description);
+    } else if (item.retrievalStatus === 'loading') {
+      const loadingLine = document.createElement('p');
+      loadingLine.className = 'source-card__loading-note';
+      loadingLine.textContent = 'Retrieving public webpage metadata…';
+      li.append(loadingLine);
+    } else if (item.retrievalStatus === 'unavailable') {
+      const failureBox = document.createElement('p');
+      failureBox.className = 'source-card__failure';
+      failureBox.textContent = item.retrievalNote || 'Could not retrieve webpage metadata.';
+      li.append(failureBox);
+    }
 
+    // 5. Actions: Open source, Retry lookup, Remove
     const footer = document.createElement('div');
     footer.className = 'source-card__footer';
 
     const link = document.createElement('a');
-    link.className = 'source-card__link';
+    link.className = 'btn btn--secondary source-card__open-link';
     link.href = item.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.textContent = `Open source (${item.hostname || 'link'}) in new tab`;
+    link.title = item.url;
+    link.setAttribute('aria-label', `Open source ${item.hostname || ''} in a new tab`.trim());
+    const linkArrow = document.createElement('span');
+    linkArrow.setAttribute('aria-hidden', 'true');
+    linkArrow.textContent = '↗';
+    link.append('Open source ', linkArrow);
 
     const actions = document.createElement('div');
     actions.className = 'source-card__actions';
+    actions.append(link);
 
     if (item.retrievalStatus !== 'loading') {
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'btn btn--secondary';
-      retryBtn.textContent = item.retrievalStatus === 'unavailable' ? 'Retry lookup' : 'Refresh metadata';
+      retryBtn.textContent =
+        item.retrievalStatus === 'retrieved' ? 'Refresh metadata' : 'Retry lookup';
       retryBtn.addEventListener('click', () => {
         const idx = sourceItems.findIndex((entry) => entry.id === item.id);
         if (idx === -1) return;
@@ -278,9 +331,12 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
-    removeBtn.className = 'btn btn--ghost';
+    removeBtn.className = 'btn btn--ghost source-card__remove';
     removeBtn.textContent = 'Remove';
-    removeBtn.setAttribute('aria-label', `Remove ${item.hostname || `source ${index + 1}`} from analysis`);
+    removeBtn.setAttribute(
+      'aria-label',
+      `Remove ${item.hostname || `source ${index + 1}`} from analysis`
+    );
     removeBtn.addEventListener('click', () => {
       const idx = sourceItems.findIndex((entry) => entry.id === item.id);
       if (idx === -1) return;
@@ -290,9 +346,9 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
     });
 
     actions.append(removeBtn);
-    footer.append(link, actions);
+    footer.append(actions);
 
-    li.append(top, metaGrid, description, retrievalNote, footer);
+    li.append(footer);
     return li;
   }
 
@@ -350,6 +406,10 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
       }
       statusEl.classList.add('source-context__status--ready');
     }
+
+    if (typeof onStateChange === 'function') {
+      onStateChange(evaluation);
+    }
   }
 
   function setClaimBreakdown(claimBreakdown) {
@@ -363,7 +423,6 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
       return;
     }
 
-    // Preserve active metadata if the exact same reviewed breakdown is already loaded.
     if (
       currentBreakdown &&
       currentBreakdown.submissionId === claimBreakdown.submissionId &&
@@ -381,10 +440,37 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
     renderClaimsPreview();
     render();
 
-    // Fetch metadata per source independently so one failure does not block others.
     for (const item of sourceItems) {
       fetchMetadataForItem(item, runToken);
     }
+  }
+
+  function setDemoSourceContext(claimBreakdown, demoSourceContext) {
+    if (!claimBreakdown || !demoSourceContext) {
+      return;
+    }
+
+    if (
+      currentBreakdown &&
+      currentBreakdown.submissionId === claimBreakdown.submissionId &&
+      currentBreakdown.reviewedAt === claimBreakdown.reviewedAt &&
+      sourceItems.length > 0 &&
+      sourceItems.every((item) => item.isDemoFixture)
+    ) {
+      return;
+    }
+
+    activeRunToken += 1;
+    currentBreakdown = claimBreakdown;
+    sourceItems = demoSourceContext.sources.map((source) => ({
+      ...source,
+      sourceType: source.sourceType ? { ...source.sourceType } : null,
+      removed: false,
+      isDemoFixture: true,
+    }));
+
+    renderClaimsPreview();
+    render();
   }
 
   function handleContinue() {
@@ -400,6 +486,9 @@ export function mountSourceContext(container, { onContinue, onEdit } = {}) {
 
   return {
     setClaimBreakdown,
+    setDemoSourceContext,
+    canContinue: () => Boolean(currentBreakdown && evaluateSourceContextState(sourceItems).canContinue),
+    continueToNext: () => handleContinue(),
     focusHeading: () => {
       titleEl.focus();
     },

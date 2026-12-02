@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="/src/modules/answer-input/answer-input.css" />
     <link rel="stylesheet" href="/src/modules/claim-breakdown/claim-breakdown.css" />
     <link rel="stylesheet" href="/src/modules/source-context/source-context.css" />
+    <link rel="stylesheet" href="/src/modules/evidence-checks/evidence-checks.css" />
+    <link rel="stylesheet" href="/src/modules/summary-report/summary-report.css" />
+    <link rel="stylesheet" href="/src/modules/demo-example/demo-banner.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -24,11 +27,17 @@
         </div>
       </header>
 
+      <nav id="workflow-nav" class="workflow-nav" aria-label="AnswerLens workflow steps"></nav>
+
       <main class="app-main">
+        <div id="demo-banner-root"></div>
         <div id="answer-input-root"></div>
         <div id="claim-breakdown-root" hidden></div>
         <div id="source-context-root" hidden></div>
-        <div id="submission-handoff-root" hidden></div>
+        <div id="evidence-checks-root" hidden></div>
+        <div id="summary-report-root" hidden></div>
+        <div id="stage-recovery-root" hidden></div>
+        <div id="stage-pager-root"></div>
       </main>
 
       <footer class="app-footer">

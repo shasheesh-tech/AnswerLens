@@ -109,6 +109,7 @@ export function applyMetadataResult(item, result) {
     publishedAt: result.publishedAt,
     description: result.description,
     sourceType,
+    isDemoFixture: false,
   };
 }
 
@@ -150,10 +151,15 @@ export function buildSourceContextPayload(claimBreakdown, items) {
     publishedAt: item.publishedAt,
     description: item.description,
     sourceType: { ...item.sourceType },
+    isDemoFixture: Boolean(item.isDemoFixture),
     provenance: {
       domainSource: 'submitted_url',
       metadataSource:
-        item.retrievalStatus === 'unavailable' ? 'unavailable' : 'public_html_meta',
+        item.retrievalStatus === 'unavailable'
+          ? 'unavailable'
+          : item.isDemoFixture
+            ? 'demo_fixture'
+            : 'public_html_meta',
       sourceTypeSource: 'heuristic_estimate',
     },
   }));

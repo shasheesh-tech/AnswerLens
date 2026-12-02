@@ -1,32 +1,32 @@
 :root {
-  /* Color palette: calm, credible editorial tones */
-  --color-bg: #f5f7f9;
+  /* Color palette: calm, credible editorial tones (WCAG AA contrast checked) */
+  --color-bg: #f4f6f8;
   --color-surface: #ffffff;
   --color-surface-subtle: #f8fafc;
-  --color-surface-info: #f0f6f8;
-  --color-surface-warn: #fdf7f2;
+  --color-surface-info: #eef5f8;
+  --color-surface-warn: #fdf6ef;
 
-  --color-ink: #16202a;
-  --color-ink-muted: #4b5b6b;
-  --color-ink-subtle: #667788;
+  --color-ink: #15202b;
+  --color-ink-muted: #425263;
+  --color-ink-subtle: #556575;
 
-  --color-border: #d5dde5;
-  --color-border-strong: #b6c3d0;
-  --color-border-info: #c3dce4;
-  --color-border-warn: #e8c7ae;
+  --color-border: #d5dde6;
+  --color-border-strong: #aebbc9;
+  --color-border-info: #bfd8e2;
+  --color-border-warn: #e5c3a6;
 
-  --color-accent: #1d5c73;
-  --color-accent-hover: #154759;
+  --color-accent: #1a5870;
+  --color-accent-hover: #134254;
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e6f1f5;
+  --color-accent-soft: #e4f0f5;
 
-  --color-error: #9c3d1e;
-  --color-error-surface: #fdf5f2;
-  --color-error-border: #e3b4a4;
+  --color-error: #96381a;
+  --color-error-surface: #fdf4f1;
+  --color-error-border: #e0b0a0;
 
-  --color-ready: #1c6449;
-  --color-ready-surface: #f1f8f5;
-  --color-ready-border: #badbcc;
+  --color-ready: #175c42;
+  --color-ready-surface: #eef7f3;
+  --color-ready-border: #b3d8c6;
 
   /* Typography */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -36,8 +36,8 @@
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.65rem;
 
   /* Spacing & shape */
   --space-1: 0.25rem;
@@ -52,8 +52,10 @@
   --radius-md: 10px;
   --radius-lg: 14px;
 
-  --shadow-card: 0 1px 2px rgba(22, 32, 42, 0.05), 0 4px 16px rgba(22, 32, 42, 0.04);
-  --focus-ring: 0 0 0 3px rgba(29, 92, 115, 0.28);
+  --shadow-card: 0 1px 2px rgba(21, 32, 43, 0.05), 0 4px 16px rgba(21, 32, 43, 0.04);
+  --focus-ring: 0 0 0 3px rgba(26, 88, 112, 0.28);
 
-  --container-max: 48rem;
+  --container-max: 78rem;
+  --page-gutter: clamp(1rem, 2.5vw, 2.25rem);
+  --measure-readable: 72ch;
 }

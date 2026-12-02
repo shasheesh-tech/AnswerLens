@@ -27,6 +27,7 @@
   margin: var(--space-1) 0 0;
   font-size: var(--text-sm);
   color: var(--color-ink-muted);
+  max-width: var(--measure-readable);
 }
 
 .claim-breakdown__context {
@@ -63,17 +64,25 @@
   line-height: 1.6;
   color: var(--color-ink-muted);
   white-space: pre-wrap;
+  max-width: 78ch;
   max-height: 12rem;
   overflow-y: auto;
+}
+
+.claim-breakdown__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .claim-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
 }
 
 .claim-item {
@@ -84,6 +93,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .claim-item--invalid {
@@ -213,9 +223,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: var(--space-3);
 }
 
 .additional-claim-item {
@@ -277,6 +287,16 @@
 
 .claim-breakdown__status--error {
   color: var(--color-error);
+}
+
+@media (max-width: 920px) {
+  .claim-list {
+    grid-template-columns: 1fr;
+  }
+
+  .claim-breakdown__additional-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 600px) {

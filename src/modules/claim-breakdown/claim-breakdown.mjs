@@ -1,3 +1,4 @@
+import { CLAIM_TYPE_LABELS } from '../../shared/labels.mjs';
 import { CLAIM_TYPES } from './claim-extractor.mjs';
 import {
   buildClaimBreakdownPayload,
@@ -5,10 +6,6 @@ import {
   createInitialBreakdownFromSubmission,
   evaluateClaimBreakdown,
 } from './claim-breakdown-model.mjs';
-
-const CLAIM_TYPE_LABELS = Object.fromEntries(
-  CLAIM_TYPES.map((item) => [item.value, item.label])
-);
 
 /**
  * Mounts Module 2 (Claim Breakdown) into the provided DOM container.
@@ -19,7 +16,7 @@ const CLAIM_TYPE_LABELS = Object.fromEntries(
  * @param {() => void} [options.onEdit] Callback invoked when claims change after a previous continue action.
  * @returns {{ setSubmission: (submission: object | null) => void, focusHeading: () => void, getClaims: () => object[], destroy: () => void }}
  */
-export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
+export function mountClaimBreakdown(container, { onContinue, onEdit, onStateChange } = {}) {
   if (!container) {
     throw new Error('mountClaimBreakdown requires a valid DOM container.');
   }
@@ -35,6 +32,7 @@ export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
     <section class="card claim-breakdown-card" aria-labelledby="claim-breakdown-title">
       <div class="claim-breakdown__header">
         <div class="claim-breakdown__heading-group">
+          <span class="step-badge">Step 2 of 5</span>
           <h2 id="claim-breakdown-title" class="claim-breakdown__title" tabindex="-1">
             Claim breakdown
           </h2>
@@ -95,7 +93,7 @@ export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
           <div class="claim-breakdown__submit-row">
             <p class="claim-breakdown__status" data-role="claim-status" aria-live="polite"></p>
             <button type="submit" class="btn btn--primary" data-action="continue" disabled>
-              Continue to source review
+              Continue to source context →
             </button>
           </div>
         </div>
@@ -387,6 +385,10 @@ export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
       }
     }
 
+    if (typeof onStateChange === 'function') {
+      onStateChange(evaluation);
+    }
+
     return evaluation;
   }
 
@@ -394,6 +396,7 @@ export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
     if (!submission) {
       currentSubmission = null;
       lastSubmissionId = null;
+      lastDemoReviewedAt = null;
       claims = [];
       additionalClaims = [];
       extractionStats = { rawSentenceCount: 0, filteredCount: 0, clusterCount: 0, groupedCount: 0 };
@@ -421,6 +424,45 @@ export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
     const sourceCount = submission.sources.length;
     const modeLabel = submission.metadata.inputMode === 'demo' ? 'Demo input' : 'Manual input';
     contextMetaEl.textContent = `${modeLabel} · ${sourceCount} ${sourceCount === 1 ? 'source link' : 'source links'}`;
+    submittedAnswerEl.textContent = submission.answerText;
+
+    rebuildClaimListDOM();
+    renderAdditionalClaims();
+    syncUI();
+  }
+
+  let lastDemoReviewedAt = null;
+
+  function setDemoBreakdown(submission, demoClaimBreakdown) {
+    if (!submission || !demoClaimBreakdown) {
+      return;
+    }
+
+    if (
+      currentSubmission &&
+      currentSubmission.id === submission.id &&
+      lastDemoReviewedAt === demoClaimBreakdown.reviewedAt
+    ) {
+      return;
+    }
+
+    currentSubmission = submission;
+    lastSubmissionId = submission.id;
+    lastDemoReviewedAt = demoClaimBreakdown.reviewedAt;
+    hasAttemptedContinue = false;
+    extractionStats = { rawSentenceCount: 0, filteredCount: 0, clusterCount: 0, groupedCount: 0 };
+    additionalClaims = [];
+
+    claims = demoClaimBreakdown.claims.map((item) => ({
+      id: item.id,
+      text: item.text,
+      type: item.type,
+      suggested: true,
+      touched: false,
+    }));
+
+    const sourceCount = submission.sources.length;
+    contextMetaEl.textContent = `Demo fixture · ${sourceCount} ${sourceCount === 1 ? 'source link' : 'source links'}`;
     submittedAnswerEl.textContent = submission.answerText;
 
     rebuildClaimListDOM();
@@ -485,6 +527,9 @@ export function mountClaimBreakdown(container, { onContinue, onEdit } = {}) {
 
   return {
     setSubmission,
+    setDemoBreakdown,
+    canContinue: () => Boolean(currentSubmission && evaluateClaimBreakdown(claims).valid),
+    continueToNext: () => handleSubmit({ preventDefault: () => {} }),
     focusHeading: () => {
       titleEl.focus();
     },

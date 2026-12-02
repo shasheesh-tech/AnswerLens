@@ -16,7 +16,7 @@ import {
  * @param {() => void} [options.onReset] Optional callback invoked when the user clears the form.
  * @returns {{ getState: () => object, destroy: () => void }}
  */
-export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
+export function mountAnswerInput(container, { onAnalyze, onReset, onEdit, onStateChange } = {}) {
   if (!container) {
     throw new Error('mountAnswerInput requires a valid DOM container.');
   }
@@ -27,7 +27,8 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
     <section class="card answer-input-card" aria-labelledby="answer-input-title">
       <div class="answer-input__header">
         <div class="answer-input__heading-group">
-          <h2 id="answer-input-title" class="answer-input__title">Answer and source input</h2>
+          <span class="step-badge">Step 1 of 5</span>
+          <h2 id="answer-input-title" class="answer-input__title" tabindex="-1">Answer and source input</h2>
           <p class="answer-input__lead">
             Provide an AI-generated response and the visible source links shown with it.
           </p>
@@ -109,6 +110,7 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
     </section>
   `;
 
+  const titleEl = container.querySelector('#answer-input-title');
   const form = container.querySelector('form');
   const textarea = container.querySelector('#answer-text-input');
   const charCountEl = container.querySelector('[data-role="char-count"]');
@@ -174,6 +176,9 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
       if (state.inputMode === 'demo') {
         state.inputMode = 'manual';
       }
+      if (typeof onEdit === 'function') {
+        onEdit();
+      }
       syncUI();
     });
 
@@ -191,6 +196,9 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
       }
       rowElements.delete(row.id);
       li.remove();
+      if (typeof onEdit === 'function') {
+        onEdit();
+      }
       syncUI();
 
       // Move focus cleanly to a nearby control after removing a row.
@@ -306,6 +314,10 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
       }
     }
 
+    if (typeof onStateChange === 'function') {
+      onStateChange(evaluation);
+    }
+
     return evaluation;
   }
 
@@ -313,6 +325,9 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
     state.answerText = textarea.value;
     if (state.inputMode === 'demo') {
       state.inputMode = 'manual';
+    }
+    if (typeof onEdit === 'function') {
+      onEdit();
     }
     syncUI();
   }
@@ -330,11 +345,14 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
     }
     const refs = createRowElement(newRow, state.sources.length - 1);
     sourceListEl.append(refs.li);
+    if (typeof onEdit === 'function') {
+      onEdit();
+    }
     syncUI();
     refs.input.focus();
   }
 
-  function handleLoadDemo() {
+  function loadDemo({ focusAnalyze = true } = {}) {
     state = {
       answerText: DEMO_INPUT_EXAMPLE.answerText,
       answerTouched: false,
@@ -345,18 +363,33 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
     textarea.value = state.answerText;
     rebuildSourceListDOM();
     syncUI();
-    analyzeBtn.focus();
+    if (focusAnalyze) {
+      analyzeBtn.focus();
+    }
   }
 
-  function handleClearForm() {
+  function resetForm({ focusTextarea = true } = {}) {
     state = createInitialInputState();
     textarea.value = '';
     rebuildSourceListDOM();
     syncUI();
+    if (focusTextarea) {
+      textarea.focus();
+    }
+  }
+
+  function handleLoadDemo() {
+    if (typeof onEdit === 'function') {
+      onEdit();
+    }
+    loadDemo({ focusAnalyze: true });
+  }
+
+  function handleClearForm() {
+    resetForm({ focusTextarea: true });
     if (typeof onReset === 'function') {
       onReset();
     }
-    textarea.focus();
   }
 
   function handleSubmit(event) {
@@ -399,6 +432,13 @@ export function mountAnswerInput(container, { onAnalyze, onReset } = {}) {
   syncUI();
 
   return {
+    loadDemo,
+    resetForm,
+    canContinue: () => evaluateInputState(state).valid,
+    continueToNext: () => handleSubmit({ preventDefault: () => {} }),
+    focusHeading: () => {
+      titleEl.focus();
+    },
     getState: () => ({
       ...state,
       sources: state.sources.map((row) => ({ ...row })),
